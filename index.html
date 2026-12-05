@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#eef0f3" />
+    <meta
+      name="description"
+      content="Создавайте бесшовные текстуры плитки: ёлочка, укладка вразбежку, свои изображения и экспорт JPEG или PNG."
+    />
+    <title>Плиточник — конструктор текстур</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="export-group">
+        <button id="export" class="primary">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5" /></svg
+          >Экспорт <span id="format-label">JPEG</span></button
+        ><button
+          id="format-toggle"
+          class="primary split"
+          aria-label="Выбрать формат экспорта"
+          aria-expanded="false"
+        >
+          ⌄
+        </button>
+        <div id="format-menu" class="format-menu" hidden>
+          <button data-format="jpeg">JPEG <small>Компактный файл</small></button
+          ><button data-format="png">
+            PNG <small>Без потери качества</small>
+          </button>
+        </div>
+      </div>
+      <a class="brand" href="./index.html" aria-label="Плиточник, главная"
+        ><svg viewBox="0 0 32 32">
+          <path d="m4 8 12-6 12 6-12 6Zm0 8 12 6 12-6M4 24l12 6 12-6" /></svg
+        ><span
+          >плиточник<span class="brand-note">Конструктор текстур</span></span
+        ></a
+      >
+    </header>
+    <main>
+      <section class="workspace" aria-label="Предпросмотр паттерна">
+        <div class="workspace-heading">
+          <div>
+            <span class="eyebrow">ВАША ТЕКСТУРА</span>
+            <h1>Всё складывается.</h1>
+          </div>
+          <span class="live-label">Предпросмотр</span>
+        </div>
+        <div class="preview-wrap" id="preview-wrap">
+          <canvas id="preview" aria-label="Готовый паттерн плитки"></canvas>
+          <div class="preview-badge" id="pattern-badge">Прямая ёлочка</div>
+        </div>
+        <div class="preview-toolbar">
+          <div class="zoom-controls">
+            <button id="zoom-out" aria-label="Уменьшить масштаб">−</button
+            ><output id="zoom-label">100%</output
+            ><button id="zoom-in" aria-label="Увеличить масштаб">+</button>
+          </div>
+          <button id="shuffle" class="text-button">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M3 7h3c5 0 7 10 12 10h3m-4-4 4 4-4 4M3 17h3c2 0 4-2 5-4m3-3c1-2 2-3 4-3h3m-4-4 4 4-4 4"
+              /></svg
+            >Перемешать</button
+          ><button id="repeat-toggle" class="text-button" aria-pressed="false">
+            Проверить повтор
+          </button>
+        </div>
+        <p class="workspace-note">
+          <svg viewBox="0 0 24 24">
+            <path d="M7 3H3v4m14-4h4v4M3 17v4h4m14-4v4h-4M8 8h8v8H8z" /></svg
+          >Изображения остаются в вашем браузере
+        </p>
+      </section>
+      <aside class="settings" aria-label="Настройки паттерна">
+        <section class="setting-section">
+          <div class="section-heading">
+            <h2>Плитки</h2>
+            <span id="tile-count" class="count">3</span>
+          </div>
+          <p class="hint">
+            Нажмите, чтобы изменить. Перетащите, чтобы поменять порядок.
+          </p>
+          <div id="tile-list" class="tile-list"></div>
+          <button id="upload" class="upload">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 16V4m-4 4 4-4 4 4M4 15v5h16v-5" /></svg
+            >Загрузить изображения
+          </button>
+          <p class="hint upload-hint">Или перетащите их прямо в окно</p>
+          <p class="hint">Все материалы используют один формат плитки.</p>
+          <input id="files" type="file" accept="image/*" multiple hidden />
+        </section>
+        <section class="setting-section">
+          <h2>Раскладка</h2>
+          <div class="pattern-options">
+            <button
+              class="pattern-card active"
+              data-pattern="herringbone"
+              aria-pressed="true"
+            >
+              <svg class="pattern-icon" viewBox="0 0 100 64">
+                <defs>
+                  <pattern
+                    id="hb"
+                    width="48"
+                    height="48"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <path
+                      d="M0 0h32v16H0zM32 0h16v32H32zM16 32h32v16H16zM0 16h16v32H0z"
+                    />
+                  </pattern>
+                </defs>
+                <rect width="100" height="64" fill="url(#hb)" /></svg
+              ><span>Ёлочка</span></button
+            ><button
+              class="pattern-card"
+              data-pattern="running"
+              aria-pressed="false"
+            >
+              <svg class="pattern-icon" viewBox="0 0 100 64">
+                <path
+                  d="M0 1h100v62H0zM0 21h100M0 42h100M32 0v21m48-21v21M16 21v21m48-21v21M0 42v21m48-21v21m48-21v21"
+                /></svg
+              ><span>Вразбежку</span>
+            </button>
+          </div>
+          <div id="offset-control" hidden>
+            <div class="field-label">
+              <label for="offset">Смещение</label
+              ><output id="offset-value">⅓</output>
+            </div>
+            <input
+              id="offset"
+              type="range"
+              min="0"
+              max="100"
+              value="33.333333"
+              step="0.000001"
+            />
+            <div class="offset-presets">
+              <button data-offset="0">0</button
+              ><button data-offset="25">¼</button
+              ><button data-offset="33.333333">⅓</button
+              ><button data-offset="50">½</button>
+            </div>
+          </div>
+          <label class="field-label" for="arrangement"
+            >Расположение плиток</label
+          >
+          <div class="select-wrap">
+            <select id="arrangement">
+              <option value="random">Случайное</option>
+              <option value="regular">Регулярное</option>
+            </select>
+          </div>
+          <div class="field-label">
+            <label for="angle">Поворот</label>
+            <div class="value-input">
+              <input
+                id="angle-number"
+                aria-label="Угол поворота в градусах"
+                type="number"
+                min="-180"
+                max="180"
+                value="0"
+              /><span>°</span>
+            </div>
+          </div>
+          <input
+            id="angle"
+            type="range"
+            min="-180"
+            max="180"
+            step="5"
+            value="0"
+          />
+          <div class="range-labels">
+            <span>−180°</span><span>0°</span><span>180°</span>
+          </div>
+          <p class="hint">Удерживайте Ctrl для шага в 1°</p>
+        </section>
+        <section class="setting-section">
+          <h2>Швы</h2>
+          <div class="field-label">
+            <label for="gap">Расстояние</label>
+            <div class="value-input">
+              <input
+                id="gap-number"
+                aria-label="Ширина шва в миллиметрах"
+                type="number"
+                min="0"
+                max="100"
+                value="3"
+              /><span>мм</span>
+            </div>
+          </div>
+          <input id="gap" type="range" min="0" max="100" step="1" value="3" />
+          <div class="range-labels"><span>0 мм</span><span>100 мм</span></div>
+          <label class="field-label" for="grout">Цвет шва</label>
+          <div class="color-row">
+            <div id="grout-presets" class="swatches"></div>
+            <label class="custom-color" title="Свой цвет"
+              ><input id="grout" type="color" value="#d5d3cf" /><span
+                >+</span
+              ></label
+            >
+          </div>
+          <div class="rgb-field">
+            <span>RGB</span
+            ><input
+              id="grout-rgb"
+              aria-label="Цвет шва RGB"
+              value="213, 211, 207"
+              placeholder="213, 211, 207"
+            />
+          </div>
+        </section>
+        <section class="setting-section export-settings">
+          <div class="field-label">
+            <label for="resolution">Размер экспорта</label><span>px</span>
+          </div>
+          <div class="select-wrap">
+            <select id="resolution">
+              <option value="2048">2048 × 2048</option>
+              <option value="4096">4096 × 4096</option>
+              <option value="1024">1024 × 1024</option>
+            </select>
+          </div>
+          <p id="export-info" class="hint"></p>
+        </section>
+        <footer>плиточник <span>Соберите свой ритм.</span></footer>
+      </aside>
+    </main>
+    <dialog id="tile-dialog">
+      <form method="dialog" class="editor">
+        <div class="dialog-header">
+          <div>
+            <span class="eyebrow">МАТЕРИАЛ</span>
+            <h2>Редактирование плитки</h2>
+          </div>
+          <button class="icon-button" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="editor-body">
+          <div class="tile-dimensions">
+            <div class="dimension-field">
+              <input
+                id="tile-width"
+                aria-label="Ширина плитки"
+                type="number"
+                min="1"
+                max="10000"
+              /><span>мм</span>
+            </div>
+            <div class="tile-stage" id="tile-stage">
+              <div id="editable-tile">
+                <canvas id="tile-canvas"></canvas><i data-handle="n"></i
+                ><i data-handle="s"></i><i data-handle="e"></i
+                ><i data-handle="w"></i><i data-handle="ne"></i
+                ><i data-handle="nw"></i><i data-handle="se"></i
+                ><i data-handle="sw"></i>
+              </div>
+            </div>
+            <div class="dimension-field vertical-dimension">
+              <input
+                id="tile-height"
+                aria-label="Длина плитки"
+                type="number"
+                min="1"
+                max="10000"
+              /><span>мм</span>
+            </div>
+            <button
+              type="button"
+              id="lock"
+              class="lock-button"
+              aria-pressed="true"
+            >
+              🔒 Пропорции сохранены
+            </button>
+            <p class="hint">
+              Размер общий для всех плиток. Тяните за стороны и углы: шаг 10 мм,
+              с Ctrl — 1 мм.
+            </p>
+          </div>
+          <div class="material-settings">
+            <label class="field-label" for="tile-color">Цвет плитки</label>
+            <div id="tile-presets" class="swatches"></div>
+            <input id="tile-color" type="color" value="#161719" />
+            <div class="rgb-field">
+              <span>RGB</span
+              ><input id="tile-rgb" aria-label="Цвет плитки RGB" />
+            </div>
+            <button id="replace-image" type="button" class="secondary">
+              Загрузить изображение</button
+            ><button id="rotate-image" type="button" class="secondary">
+              ↻ Повернуть изображение на 90°
+            </button>
+            <p class="hint">Изображение растягивается до размеров плитки.</p>
+            <input id="replacement" type="file" accept="image/*" hidden />
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" id="delete-tile" class="danger">
+            Удалить плитку</button
+          ><button class="primary">Готово</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="drop-overlay" hidden>
+      <div>
+        Отпустите изображения<small>Добавим каждое как отдельную плитку</small>
+      </div>
+    </div>
+    <div id="toast" role="status" hidden></div>
+    <script src="pattern.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
