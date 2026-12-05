@@ -89,6 +89,139 @@ const fixture = (name, buffer) => ({ name, mimeType: "image/png", buffer });
       fullPage: true,
     });
 
+    assert.equal(await page.locator("[data-dpi]").count(), 6);
+    assert.equal(await page.locator("#angle-number").inputValue(), "45");
+    const initialConfig = require("../pattern.js").config({
+      tiles: Array.from({ length: 3 }, () => ({ width: 200, height: 600 })),
+      pattern: "herringbone",
+      gap: 3,
+      offset: 100 / 3,
+      angle: 45,
+    });
+    for (const format of ["jpeg", "png"])
+      for (const dpi of [72, 150, 300]) {
+        await page.locator("#format-toggle").click();
+        const promise = page.waitForEvent("download", { timeout: 60000 });
+        await page
+          .locator(`[data-format="${format}"][data-dpi="${dpi}"]`)
+          .click();
+        const download = await promise;
+        const file = path.join(directory, download.suggestedFilename());
+        await download.saveAs(file);
+        assert.equal(await download.failure(), null);
+        const data = await fs.readFile(file);
+        const dims = require("../pattern.js").exportSize(initialConfig, dpi);
+        if (format === "png") {
+          assert.equal(data.readUInt32BE(16), dims.width);
+          assert.equal(data.readUInt32BE(20), dims.height);
+          const phys = data.indexOf(Buffer.from("pHYs"));
+          assert.ok(phys > 0);
+          assert.ok(
+            Math.abs(data.readUInt32BE(phys + 4) * 0.0254 - dpi) < 0.013,
+          );
+          if (dpi === 72) {
+            const quality = await page.evaluate(async (base64) => {
+              const image = new Image();
+              image.src = "data:image/png;base64," + base64;
+              await image.decode();
+              const canvas = document.createElement("canvas");
+              canvas.width = image.width;
+              canvas.height = image.height;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(image, 0, 0);
+              const pixels = ctx.getImageData(
+                0,
+                0,
+                image.width,
+                image.height,
+              ).data;
+              const colors = [
+                  [0, 0, 0],
+                  [255, 255, 255],
+                  [146, 150, 156],
+                ],
+                P = TilerPattern;
+              const c = P.config({
+                tiles: Array.from({ length: 3 }, () => ({
+                  width: 200,
+                  height: 600,
+                })),
+                pattern: "herringbone",
+                gap: 3,
+                offset: 100 / 3,
+                angle: 45,
+              });
+              let checked = 0,
+                bad = 0,
+                transitions = 0,
+                previous = -1;
+              for (let y = 23; y < image.height; y += 73)
+                for (let x = 17; x < image.width; x += 67) {
+                  const world = P.exportPoint(
+                      (x + 0.5) / image.width,
+                      (y + 0.5) / image.height,
+                      c,
+                    ),
+                    cell = P.locate(world.x, world.y, c);
+                  if (
+                    cell &&
+                    cell.x > 4 &&
+                    cell.y > 4 &&
+                    cell.x < cell.width - 4 &&
+                    cell.y < cell.height - 4
+                  ) {
+                    checked++;
+                    const color = colors[P.tileIndex(cell, c)],
+                      at = (y * image.width + x) * 4;
+                    if (
+                      color.some(
+                        (value, k) => Math.abs(pixels[at + k] - value) > 3,
+                      )
+                    )
+                      bad++;
+                  }
+                }
+              for (let x = 0; x < image.width; x++) {
+                const at = (Math.floor(image.height / 2) * image.width + x) * 4;
+                let nearest = 0,
+                  best = Infinity;
+                colors.forEach((color, i) => {
+                  const d = color.reduce(
+                    (sum, value, k) => sum + (pixels[at + k] - value) ** 2,
+                    0,
+                  );
+                  if (d < best) {
+                    best = d;
+                    nearest = i;
+                  }
+                });
+                if (previous !== nearest) {
+                  transitions++;
+                  previous = nearest;
+                }
+              }
+              return { checked, bad, transitions };
+            }, data.toString("base64"));
+            assert.ok(quality.checked > 100);
+            assert.equal(quality.bad, 0, JSON.stringify(quality));
+            assert.ok(quality.transitions < 30, JSON.stringify(quality));
+          }
+        } else {
+          assert.equal(data.readUInt16BE(0), 0xffd8);
+          const jfif = data.indexOf(Buffer.from("JFIF\0"));
+          assert.ok(jfif > 0);
+          assert.equal(data[jfif + 7], 1);
+          assert.equal(data.readUInt16BE(jfif + 8), dpi);
+        }
+      }
+    // Impractical angles report the physical problem before allocating a canvas.
+    await page.locator("#angle-number").fill("0");
+    await page.locator("#angle-number").press("Tab");
+    await page.locator("#export").click();
+    assert.match(await page.locator("#toast").textContent(), /45°/);
+    await page.locator("#angle-number").fill("45");
+    await page.locator("#angle-number").press("Tab");
+
     await page.locator(".tile-card").nth(1).click();
     await page.locator("#tile-width").fill("240");
     await page.locator("#tile-width").press("Enter");
@@ -146,6 +279,8 @@ const fixture = (name, buffer) => ({ name, mimeType: "image/png", buffer });
     assert.equal(await page.locator("#angle").getAttribute("step"), "1");
     await page.keyboard.up("Control");
     assert.equal(await page.locator("#angle").getAttribute("step"), "5");
+    await page.locator("#angle-number").fill("0");
+    await page.locator("#angle-number").press("Tab");
     await page.locator("#repeat-toggle").click();
     await page.waitForFunction(() =>
       document.getElementById("pattern-badge").textContent.includes("Повтор"),
@@ -222,22 +357,14 @@ const fixture = (name, buffer) => ({ name, mimeType: "image/png", buffer });
     await page.locator('[data-pattern="herringbone"]').click();
     await page.locator("#gap-number").fill("0");
     await page.locator("#gap-number").press("Tab");
-    await page.locator("#resolution").selectOption("1024");
     for (const format of ["png", "jpeg"]) {
       await page.locator("#format-toggle").click();
-      await page.locator(`[data-format="${format}"]`).click();
       const promise = page.waitForEvent("download");
-      await page.locator("#export").click();
+      await page.locator(`[data-format="${format}"][data-dpi="72"]`).click();
       const download = await promise;
-      const file = path.join(directory, download.suggestedFilename());
-      await download.saveAs(file);
+      await download.saveAs(path.join(directory, download.suggestedFilename()));
       assert.equal(await download.failure(), null);
-      const data = await fs.readFile(file);
-      if (format === "png") {
-        assert.equal(data.readUInt32BE(0), 0x89504e47);
-        assert.equal(data.readUInt32BE(16), 1024);
-        assert.equal(data.readUInt32BE(20), 1024);
-      } else assert.equal(data.readUInt16BE(0), 0xffd8);
+      assert.match(download.suggestedFilename(), /72dpi/);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(150);

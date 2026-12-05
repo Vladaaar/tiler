@@ -17,7 +17,7 @@
         <button id="export" class="primary">
           <svg viewBox="0 0 24 24">
             <path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5" /></svg
-          >Экспорт <span id="format-label">JPEG</span></button
+          >Экспорт <span id="format-label">JPEG small</span></button
         ><button
           id="format-toggle"
           class="primary split"
@@ -27,9 +27,23 @@
           ⌄
         </button>
         <div id="format-menu" class="format-menu" hidden>
-          <button data-format="jpeg">JPEG <small>Компактный файл</small></button
-          ><button data-format="png">
-            PNG <small>Без потери качества</small>
+          <button data-format="jpeg" data-dpi="72">
+            JPEG small<small>72 DPI</small>
+          </button>
+          <button data-format="jpeg" data-dpi="150">
+            JPEG medium<small>150 DPI</small>
+          </button>
+          <button data-format="jpeg" data-dpi="300">
+            JPEG large<small>300 DPI</small>
+          </button>
+          <button data-format="png" data-dpi="72">
+            PNG small<small>72 DPI</small>
+          </button>
+          <button data-format="png" data-dpi="150">
+            PNG medium<small>150 DPI</small>
+          </button>
+          <button data-format="png" data-dpi="300">
+            PNG large<small>300 DPI</small>
           </button>
         </div>
       </div>
@@ -60,13 +74,7 @@
             ><output id="zoom-label">100%</output
             ><button id="zoom-in" aria-label="Увеличить масштаб">+</button>
           </div>
-          <button id="shuffle" class="text-button">
-            <svg viewBox="0 0 24 24">
-              <path
-                d="M3 7h3c5 0 7 10 12 10h3m-4-4 4 4-4 4M3 17h3c2 0 4-2 5-4m3-3c1-2 2-3 4-3h3m-4-4 4 4-4 4"
-              /></svg
-            >Перемешать</button
-          ><button id="repeat-toggle" class="text-button" aria-pressed="false">
+          <button id="repeat-toggle" class="text-button" aria-pressed="false">
             Проверить повтор
           </button>
         </div>
@@ -150,15 +158,10 @@
               ><button data-offset="50">½</button>
             </div>
           </div>
-          <label class="field-label" for="arrangement"
-            >Расположение плиток</label
-          >
-          <div class="select-wrap">
-            <select id="arrangement">
-              <option value="random">Случайное</option>
-              <option value="regular">Регулярное</option>
-            </select>
-          </div>
+          <p class="hint">
+            Регулярное расположение. Порядок материалов задаётся карточками
+            плиток.
+          </p>
           <div class="field-label">
             <label for="angle">Поворот</label>
             <div class="value-input">
@@ -168,7 +171,7 @@
                 type="number"
                 min="-180"
                 max="180"
-                value="0"
+                value="45"
               /><span>°</span>
             </div>
           </div>
@@ -178,7 +181,7 @@
             min="-180"
             max="180"
             step="5"
-            value="0"
+            value="45"
           />
           <div class="range-labels">
             <span>−180°</span><span>0°</span><span>180°</span>
@@ -222,16 +225,11 @@
           </div>
         </section>
         <section class="setting-section export-settings">
-          <div class="field-label">
-            <label for="resolution">Размер экспорта</label><span>px</span>
-          </div>
-          <div class="select-wrap">
-            <select id="resolution">
-              <option value="2048">2048 × 2048</option>
-              <option value="4096">4096 × 4096</option>
-              <option value="1024">1024 × 1024</option>
-            </select>
-          </div>
+          <h2>Размер текстуры</h2>
+          <p class="hint">
+            Размер плитки сохраняется в миллиметрах. Выберите формат и DPI в
+            меню экспорта.
+          </p>
           <p id="export-info" class="hint"></p>
         </section>
         <footer>плиточник <span>Соберите свой ритм.</span></footer>
@@ -319,6 +317,7 @@
     </div>
     <div id="toast" role="status" hidden></div>
     <script src="pattern.js"></script>
+    <script src="export-metadata.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

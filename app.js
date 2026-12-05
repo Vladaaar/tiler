@@ -20,13 +20,12 @@
     ],
     pattern: "herringbone",
     offset: 100 / 3,
-    arrangement: "random",
-    angle: 0,
+    angle: 45,
     gap: 3,
     grout: "#d5d3cf",
-    seed: 12345,
     zoom: 1,
     format: "jpeg",
+    dpi: 72,
     repeat: false,
   };
   let selected = null,
@@ -154,6 +153,10 @@
     if (!raf)
       raf = requestAnimationFrame(() => {
         raf = 0;
+        if (state.repeat && P.exportProblem(P.config(state), 72)) {
+          state.repeat = false;
+          $("repeat-toggle").setAttribute("aria-pressed", "false");
+        }
         renderPreview();
         updateExportInfo();
       });
@@ -178,18 +181,15 @@
     const radians = (state.angle * Math.PI) / 180,
       cos = Math.cos(radians),
       sin = Math.sin(radians);
-    const scale = exportMode ? c.period / width : (viewWidth || width) / width;
-    const sy = exportMode ? c.period / height : (viewHeight || height) / height;
-    const q = c.rotation.q,
-      p = c.rotation.p;
+    const scale = (viewWidth || width) / width;
+    const sy = (viewHeight || height) / height;
     for (let y = 0; y < height; y++)
       for (let x = 0; x < width; x++) {
         let wx, wy;
         if (exportMode) {
-          const nx = (x + 0.5) * scale,
-            ny = (y + 0.5) * sy;
-          wx = q * nx + p * ny;
-          wy = -p * nx + q * ny;
+          const point = P.exportPoint((x + 0.5) / width, (y + 0.5) / height, c);
+          wx = point.x;
+          wy = point.y;
         } else {
           const nx = (x - width / 2 + 0.5) * scale,
             ny = (y - height / 2 + 0.5) * sy;
@@ -242,6 +242,70 @@
     ctx.putImageData(frame, 0, 0);
     return seen;
   }
+  function paintExport(canvas, width, height, c) {
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx)
+      throw Error(
+        "Браузер не смог выделить память для изображения. Выберите меньший DPI.",
+      );
+    ctx.fillStyle = c.state.grout;
+    ctx.fillRect(0, 0, width, height);
+    ctx.setTransform(
+      (width * c.U.x) / (c.widthMm * c.widthMm),
+      (height * c.V.x) / (c.heightMm * c.heightMm),
+      (width * c.U.y) / (c.widthMm * c.widthMm),
+      (height * c.V.y) / (c.heightMm * c.heightMm),
+      0,
+      0,
+    );
+    const seen = new Set(),
+      half = c.state.gap / 2;
+    P.eachCell(c, (cell) => {
+      const idx = P.tileIndex(cell, c),
+        tile = c.state.tiles[idx];
+      const w = cell.width - c.state.gap,
+        h = cell.height - c.state.gap;
+      const x = cell.x + half,
+        y = cell.y + half;
+      const corners = [
+        [x, y],
+        [x + w, y],
+        [x, y + h],
+        [x + w, y + h],
+      ].map(([px, py]) => P.unitPoint(px, py, c));
+      const minX = Math.min(...corners.map((p) => p.x)),
+        maxX = Math.max(...corners.map((p) => p.x));
+      const minY = Math.min(...corners.map((p) => p.y)),
+        maxY = Math.max(...corners.map((p) => p.y));
+      for (let v = Math.ceil(-maxY); v <= Math.floor(1 - minY); v++)
+        for (let u = Math.ceil(-maxX); u <= Math.floor(1 - minX); u++) {
+          ctx.save();
+          ctx.translate(x + u * c.U.x + v * c.V.x, y + u * c.U.y + v * c.V.y);
+          ctx.fillStyle = tile.color;
+          ctx.fillRect(0, 0, w, h);
+          if (tile.image) {
+            ctx.beginPath();
+            ctx.rect(0, 0, w, h);
+            ctx.clip();
+            ctx.translate(w / 2, h / 2);
+            ctx.scale(w, h);
+            ctx.rotate(
+              ((tile.rotation +
+                (cell.vertical ? 90 : 0) -
+                (tile.height > tile.width ? 90 : 0)) *
+                Math.PI) /
+                180,
+            );
+            ctx.drawImage(tile.image, -0.5, -0.5, 1, 1);
+          }
+          ctx.restore();
+          seen.add(idx);
+        }
+    });
+    return seen;
+  }
   function renderPreview() {
     const wrap = $("preview-wrap"),
       rect = wrap.getBoundingClientRect();
@@ -250,15 +314,28 @@
     const c = P.config(state);
     if (state.repeat) {
       const unit = document.createElement("canvas");
-      paint(unit, 512, 512, { exportMode: true, c });
+      const ratio = c.widthMm / c.heightMm;
+      paintExport(
+        unit,
+        Math.max(1, Math.round(512 * Math.min(1, ratio))),
+        Math.max(1, Math.round(512 / Math.max(1, ratio))),
+        c,
+      );
       const cv = $("preview");
       cv.width = width;
       cv.height = height;
       const ctx = cv.getContext("2d");
-      const cellSize = Math.min(width, height) / 2;
-      for (let y = 0; y < Math.ceil(height / cellSize); y++)
+      const cellSize = Math.min(width / 2, (height / 2) * ratio),
+        cellHeight = cellSize / ratio;
+      for (let y = 0; y < Math.ceil(height / cellHeight); y++)
         for (let x = 0; x < Math.ceil(width / cellSize); x++)
-          ctx.drawImage(unit, x * cellSize, y * cellSize, cellSize, cellSize);
+          ctx.drawImage(
+            unit,
+            x * cellSize,
+            y * cellHeight,
+            cellSize,
+            cellHeight,
+          );
       ctx.strokeStyle = "#5474f3";
       ctx.lineWidth = 1;
       ctx.setLineDash([5, 5]);
@@ -268,7 +345,7 @@
         ctx.lineTo(x, height);
         ctx.stroke();
       }
-      for (let y = cellSize; y < height; y += cellSize) {
+      for (let y = cellHeight; y < height; y += cellHeight) {
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(width, y);
@@ -291,15 +368,20 @@
   }
   function updateExportInfo() {
     const c = P.config(state),
-      resolution = +$("resolution").value,
-      density = resolution / c.physicalSize;
-    let text = `Раппорт ${(c.physicalSize / 1000).toLocaleString("ru-RU", { maximumFractionDigits: 2 })} × ${(c.physicalSize / 1000).toLocaleString("ru-RU", { maximumFractionDigits: 2 })} м. Все ${state.tiles.length} плитки в текстуре.`;
-    if (Math.min(c.W, c.L) * density < 12)
-      text +=
-        " Крупный раппорт: детали будут мелкими. Увеличьте разрешение или используйте размеры, кратные с учётом шва.";
-    if (Math.abs(c.rotation.degrees - state.angle) > 0.001)
-      text += ` Угол экспорта ${c.rotation.degrees.toFixed(2)}° (для бесшовного повтора).`;
+      size = P.exportSize(c, state.dpi);
+    let text = `Раппорт ${c.widthMm.toLocaleString("ru-RU", { maximumFractionDigits: 2 })} × ${c.heightMm.toLocaleString("ru-RU", { maximumFractionDigits: 2 })} мм. ${size.width} × ${size.height} px при ${state.dpi} DPI. Все ${state.tiles.length} материалов в регулярном повторе.`;
+    if (c.rotation.error > 0.00001)
+      text += ` Угол экспорта ${c.rotation.degrees.toFixed(2)}°.`;
+    const problem = P.exportProblem(c, state.dpi);
+    if (problem) text += " " + problem;
     $("export-info").textContent = text;
+    document.querySelectorAll("[data-dpi]").forEach((button) => {
+      const dpi = +button.dataset.dpi,
+        dims = P.exportSize(c, dpi),
+        issue = P.exportProblem(c, dpi);
+      button.querySelector("small").textContent =
+        `${dpi} DPI · ${dims.width} × ${dims.height} px${issue ? " · слишком большой файл" : ""}`;
+    });
   }
   $("zoom-in").onclick = () => {
     state.zoom = Math.min(3, state.zoom + 0.25);
@@ -309,11 +391,14 @@
     state.zoom = Math.max(0.25, state.zoom - 0.25);
     schedule();
   };
-  $("shuffle").onclick = () => {
-    state.seed = Math.floor(Math.random() * 0x7fffffff);
-    schedule();
-  };
   $("repeat-toggle").onclick = () => {
+    if (!state.repeat) {
+      const issue = P.exportProblem(P.config(state), 72);
+      if (issue) {
+        toast(issue);
+        return;
+      }
+    }
     state.repeat = !state.repeat;
     $("repeat-toggle").setAttribute("aria-pressed", String(state.repeat));
     schedule();
@@ -322,13 +407,11 @@
     (button) =>
       (button.onclick = () => {
         state.pattern = button.dataset.pattern;
-        state.angle = 0;
+        state.angle = state.pattern === "herringbone" ? 45 : 0;
         state.offset = 100 / 3;
-        state.arrangement = "random";
-        $("angle").value = $("angle-number").value = "0";
+        $("angle").value = $("angle-number").value = String(state.angle);
         $("offset").value = String(state.offset);
         $("offset-value").textContent = "⅓";
-        $("arrangement").value = "random";
         $("offset-control").hidden = state.pattern !== "running";
         document.querySelectorAll("[data-pattern]").forEach((b) => {
           b.classList.toggle("active", b === button);
@@ -337,10 +420,6 @@
         schedule();
       }),
   );
-  $("arrangement").onchange = (e) => {
-    state.arrangement = e.target.value;
-    schedule();
-  };
   function bindNumber(rangeId, numberId, key, min, max) {
     const change = (e) => {
       const n = Number(e.target.value);
@@ -418,6 +497,11 @@
       ? "🔒 Пропорции сохранены"
       : "🔓 Пропорции свободны";
     $("lock").setAttribute("aria-pressed", String(locked));
+    resizeEditor();
+    markSwatches("tile-presets", selected.color);
+  }
+  function resizeEditor() {
+    if (!selected) return;
     const stage = $("tile-stage");
     const maxW = Math.max(70, stage.clientWidth || 220),
       maxH = stage.clientHeight || 240;
@@ -434,7 +518,6 @@
       cv.width,
       cv.height,
     );
-    markSwatches("tile-presets", selected.color);
   }
   $("tile-dialog").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && e.target.tagName === "INPUT") {
@@ -786,12 +869,17 @@
     $("format-toggle").setAttribute("aria-expanded", String(!hidden));
   };
   document.querySelectorAll("[data-format]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        state.format = b.dataset.format;
-        $("format-label").textContent = state.format.toUpperCase();
+    (button) =>
+      (button.onclick = () => {
+        state.format = button.dataset.format;
+        state.dpi = +button.dataset.dpi;
+        const preset = P.EXPORT_PRESETS.find((p) => p.dpi === state.dpi);
+        $("format-label").textContent =
+          `${state.format.toUpperCase()} ${preset.name}`;
         $("format-menu").hidden = true;
         $("format-toggle").setAttribute("aria-expanded", "false");
+        updateExportInfo();
+        downloadPattern();
       }),
   );
   document.addEventListener("click", (e) => {
@@ -806,54 +894,72 @@
       $("format-toggle").setAttribute("aria-expanded", "false");
     }
   });
-  $("resolution").onchange = schedule;
-  $("export").onclick = async () => {
+  async function downloadPattern() {
     if (exporting) return;
+    const snapshot = {
+      ...state,
+      tiles: state.tiles.map((tile) => ({ ...tile })),
+    };
+    const c = P.config(snapshot),
+      dpi = state.dpi,
+      format = state.format;
+    const issue = P.exportProblem(c, dpi);
+    if (issue) {
+      toast(issue);
+      return;
+    }
     exporting = true;
     $("export").disabled = true;
+    $("format-toggle").disabled = true;
     document.body.classList.add("exporting");
     toast("Готовим бесшовную текстуру…");
-    await new Promise((r) => setTimeout(r, 60));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    let canvas;
     try {
-      const size = +$("resolution").value,
-        canvas = document.createElement("canvas"),
-        seen = paint(canvas, size, size, { exportMode: true });
-      if (seen.size !== state.tiles.length)
-        throw Error(
-          `В этом разрешении видны ${seen.size} из ${state.tiles.length} плиток. Выберите большее разрешение, уменьшите шов или используйте кратные размеры плитки.`,
-        );
-      const blob = await new Promise((resolve) =>
-        canvas.toBlob(resolve, `image/${state.format}`, 1),
+      const { width, height } = P.exportSize(c, dpi);
+      canvas = document.createElement("canvas");
+      const seen = paintExport(canvas, width, height, c);
+      if (seen.size !== c.count)
+        throw Error("Не удалось разместить все материалы в раппорте.");
+      const raw = await new Promise((resolve) =>
+        canvas.toBlob(resolve, `image/${format}`, 1),
       );
-      if (!blob)
+      if (!raw)
         throw Error(
-          "Браузер не смог создать изображение. Попробуйте меньший размер.",
+          "Браузер не смог создать изображение. Выберите меньший DPI.",
         );
+      const bytes = TilerExport.withDpi(await raw.arrayBuffer(), format, dpi);
+      const blob = new Blob([bytes], { type: `image/${format}` });
       const url = URL.createObjectURL(blob),
         a = document.createElement("a");
       a.href = url;
-      a.download = `tiler-${state.pattern}-${size}.${state.format === "jpeg" ? "jpg" : "png"}`;
+      a.download = `tiler-${c.state.pattern}-${dpi}dpi-${width}x${height}.${format === "jpeg" ? "jpg" : "png"}`;
       document.body.append(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       toast(
-        `Текстура ${state.format.toUpperCase()} готова: ${size} × ${size} px.`,
+        `Текстура ${format.toUpperCase()} готова: ${width} × ${height} px, ${dpi} DPI.`,
       );
     } catch (error) {
       toast(error.message || "Не удалось экспортировать текстуру.");
     } finally {
+      if (canvas) {
+        canvas.width = canvas.height = 1;
+      }
       exporting = false;
       $("export").disabled = false;
+      $("format-toggle").disabled = false;
       document.body.classList.remove("exporting");
     }
-  };
+  }
+  $("export").onclick = downloadPattern;
   new ResizeObserver(() => {
     schedule();
-    if (selected) updateEditor();
+    if (selected) resizeEditor();
   }).observe($("preview-wrap"));
   $("tile-dialog").addEventListener("toggle", () => {
-    if (selected) updateEditor();
+    if (selected) resizeEditor();
   });
   renderTileList();
   setGrout(state.grout);
