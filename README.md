@@ -16,3 +16,5 @@
 [Как пользоваться, экспорт, запуск тестов и GitHub Pages →](GUIDE.md)
 
 Для работы без интернета скачайте проект и откройте [index.html](index.html) в браузере.
+
+Android: [APK в GitHub Releases](https://github.com/Vladaaar/tiler/releases) · [сборка и установка](GUIDE.md#android).

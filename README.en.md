@@ -16,3 +16,5 @@ Create your own tile texture, from herringbone to a Penrose mosaic. Add images, 
 [Full guide, export details, tests, and GitHub Pages setup (Russian) →](GUIDE.md)
 
 To work offline, download the project and open [index.html](index.html) in your browser.
+
+Android: [APK in GitHub Releases](https://github.com/Vladaaar/tiler/releases) · [build and installation (Russian)](GUIDE.md#android).

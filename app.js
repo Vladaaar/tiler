@@ -1947,7 +1947,7 @@
             ? materials().pools.flat().length
             : materials().length
           : 1) >
-        120000000 ||
+        (window.TilerNative ? 24000000 : 120000000) ||
       (spec.repeat && spec.c.cellCount > 50000)
       ? t("tooLarge")
       : null;
@@ -1980,7 +1980,8 @@
     if (!raw) throw Error(t("downloadError"));
     return TilerExport.withDpi(await raw.arrayBuffer(), format, dpi);
   }
-  function download(blob, name) {
+  async function download(blob, name) {
+    if (window.TilerNative) return window.TilerNative.download(blob, name);
     const url = URL.createObjectURL(blob),
       a = document.createElement("a");
     a.href = url;
@@ -2057,12 +2058,12 @@
           });
         }
         if (files.length === 1)
-          download(
+          await download(
             new Blob([files[0].data], { type: `image/${format}` }),
             files[0].name,
           );
         else
-          download(
+          await download(
             new Blob([TilerExport.zip(files)], { type: "application/zip" }),
             `tiler-tiles-${dpi}dpi.zip`,
           );
@@ -2107,7 +2108,7 @@
         if (spec.repeat && seen.size !== c.count)
           throw Error(t("downloadError"));
         const bytes = await encodeCanvas(canvas, format, dpi);
-        download(
+        await download(
           new Blob([bytes], { type: `image/${format}` }),
           `tiler-${c.pattern}-${spec.repeat ? "repeat" : "pattern"}-${dpi}dpi-${spec.width}x${spec.height}.${extension}`,
         );
