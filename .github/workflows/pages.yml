@@ -23,13 +23,15 @@ jobs:
         run: |
           node --check app.js
           node --check pattern.js
+          node --check layout.js
           node --check export-metadata.js
       - name: Check geometry and seamless repeat
         run: node --test tests/*.test.cjs
       - name: Prepare static site
         run: |
           mkdir -p _site
-          cp index.html styles.css app.js pattern.js export-metadata.js _site/
+          cp index.html styles.css app.js pattern.js layout.js export-metadata.js site.webmanifest _site/
+          cp -R assets _site/
           touch _site/.nojekyll
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'

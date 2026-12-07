@@ -19,7 +19,7 @@ test("PNG contains exactly one valid pHYs chunk with selected physical DPI, pixe
   for (const dpi of [72, 150, 300]) {
     const output = Buffer.from(withDpi(withDpi(png, "png", 96), "png", dpi));
     let phys = 0;
-    for (let at = 8; at < output.length;) {
+    for (let at = 8; at < output.length; ) {
       const n = output.readUInt32BE(at),
         type = output.toString("ascii", at + 4, at + 8);
       assert.equal(
@@ -52,4 +52,30 @@ test("JPEG JFIF density is written and updated without recompressing image data"
     assert.equal(out.readUInt16BE(16), dpi);
     assert.deepEqual(out.subarray(20), Buffer.from(input.subarray(2)));
   }
+});
+
+test("individual tiles archive preserves filenames, bytes and CRCs", () => {
+  const files = [
+    { name: "tile-01.png", data: Uint8Array.of(1, 2, 3, 4) },
+    { name: "плитка.png", data: Uint8Array.of(5, 6, 7) },
+  ];
+  const { zip, crc32 } = require("../export-metadata.js");
+  const archive = zip(files),
+    view = new DataView(archive.buffer);
+  let offset = 0;
+  for (const file of files) {
+    assert.equal(view.getUint32(offset, true), 0x04034b50);
+    assert.equal(view.getUint32(offset + 14, true), crc32(file.data));
+    const nameLength = view.getUint16(offset + 26, true),
+      start = offset + 30 + nameLength;
+    assert.equal(
+      new TextDecoder().decode(archive.slice(offset + 30, start)),
+      file.name,
+    );
+    assert.deepEqual(archive.slice(start, start + file.data.length), file.data);
+    offset = start + file.data.length;
+  }
+  assert.equal(view.getUint32(offset, true), 0x02014b50);
+  assert.equal(view.getUint32(archive.length - 22, true), 0x06054b50);
+  assert.equal(view.getUint16(archive.length - 14, true), files.length);
 });

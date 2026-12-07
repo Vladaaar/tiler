@@ -3,320 +3,502 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#eef0f3" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="Создавайте бесшовные текстуры плитки: ёлочка, укладка вразбежку, свои изображения и экспорт JPEG или PNG."
+      content="Конструктор бесшовных текстур плитки. Раскладки, свои изображения и экспорт JPEG / PNG."
     />
-    <title>Плиточник — конструктор текстур</title>
+    <title>Плиточник / tiler</title>
+    <link rel="icon" href="assets/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link
+      rel="icon"
+      href="assets/favicon-32.png"
+      type="image/png"
+      sizes="32x32"
+    />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" sizes="any" />
+    <link
+      rel="apple-touch-icon"
+      href="assets/apple-touch-icon.png"
+      sizes="180x180"
+    />
+    <link rel="manifest" href="site.webmanifest" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="i-download" viewBox="0 0 24 24">
+          <path d="M12 3v12m-4-4 4 4 4-4M5 16v5h14v-5" />
+        </symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24">
+          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+        </symbol>
+        <symbol id="i-rotate" viewBox="0 0 24 24">
+          <path
+            d="M20 7v5h-5M4 17v-5h5M5.5 7a8 8 0 0 1 13-1L20 9M4 15l1.5 3a8 8 0 0 0 13-1"
+          />
+        </symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24">
+          <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="3" />
+        </symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24">
+          <path
+            d="m9 3 6 0 .6 3 2.4 1.4 3-.8 3 5.2-2.4 2.1v2.8l2.4 2.1-3 5.2-3-.8L15.6 25l-.6 3H9l-.6-3L6 23.6l-3 .8L0 19.2l2.4-2.1v-2.8L0 12.2 3 7l3 .8L8.4 6Z"
+            transform="translate(3 0) scale(.75)"
+          />
+          <circle cx="12" cy="12" r="3" />
+        </symbol>
+        <symbol id="i-offset" viewBox="0 0 24 24">
+          <path d="M3 8h13l-3-3m3 3-3 3M21 16H8l3-3m-3 3 3 3" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24">
+          <path d="m5 12 4 4L19 6" />
+        </symbol>
+      </defs>
+    </svg>
     <header class="topbar">
-      <div class="export-group">
-        <button id="export" class="primary">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5" /></svg
-          >Экспорт <span id="format-label">JPEG small</span></button
-        ><button
-          id="format-toggle"
-          class="primary split"
-          aria-label="Выбрать формат экспорта"
-          aria-expanded="false"
-        >
-          ⌄
+      <a class="brand" href="./index.html"
+        ><img
+          class="brand-mark"
+          src="assets/icon.svg"
+          alt=""
+          width="32"
+          height="32"
+        /><span data-i18n="brand">плиточник</span
+        ><span class="brand-dot">/</span><span class="brand-sub">tiler</span></a
+      >
+      <div class="header-actions">
+        <button id="language" class="language" aria-label="Switch to English">
+          EN
         </button>
-        <div id="format-menu" class="format-menu" hidden>
-          <button data-format="jpeg" data-dpi="72">
-            JPEG small<small>72 DPI</small>
-          </button>
-          <button data-format="jpeg" data-dpi="150">
-            JPEG medium<small>150 DPI</small>
-          </button>
-          <button data-format="jpeg" data-dpi="300">
-            JPEG large<small>300 DPI</small>
-          </button>
-          <button data-format="png" data-dpi="72">
-            PNG small<small>72 DPI</small>
-          </button>
-          <button data-format="png" data-dpi="150">
-            PNG medium<small>150 DPI</small>
-          </button>
-          <button data-format="png" data-dpi="300">
-            PNG large<small>300 DPI</small>
+        <div class="export-group">
+          <select id="export-kind" data-label="exportKind">
+            <option value="repeat" data-i18n="repeat">Раппорт</option>
+            <option value="ornament" data-i18n="ornament">Орнамент</option>
+            <option value="tiles" data-i18n="tiles">Отдельные плитки</option>
+          </select>
+          <select id="quality" data-label="quality">
+            <option value="72">S</option>
+            <option value="150">M</option>
+            <option value="300">L</option>
+          </select>
+          <select id="format" data-label="format">
+            <option value="jpeg">JPEG</option>
+            <option value="png">PNG</option>
+          </select>
+          <button id="export" class="primary">
+            <svg><use href="#i-download" /></svg
+            ><span data-i18n="export">Экспорт</span>
           </button>
         </div>
       </div>
-      <a class="brand" href="./index.html" aria-label="Плиточник, главная"
-        ><svg viewBox="0 0 32 32">
-          <path d="m4 8 12-6 12 6-12 6Zm0 8 12 6 12-6M4 24l12 6 12-6" /></svg
-        ><span
-          >плиточник<span class="brand-note">Конструктор текстур</span></span
-        ></a
-      >
     </header>
     <main>
-      <section class="workspace" aria-label="Предпросмотр паттерна">
-        <div class="workspace-heading">
-          <div>
-            <span class="eyebrow">ВАША ТЕКСТУРА</span>
-            <h1>Всё складывается.</h1>
-          </div>
-          <span class="live-label">Предпросмотр</span>
-        </div>
-        <div class="preview-wrap" id="preview-wrap">
-          <canvas id="preview" aria-label="Готовый паттерн плитки"></canvas>
-          <div class="preview-badge" id="pattern-badge">Прямая ёлочка</div>
-        </div>
-        <div class="preview-toolbar">
-          <div class="zoom-controls">
-            <button id="zoom-out" aria-label="Уменьшить масштаб">−</button
-            ><output id="zoom-label">100%</output
-            ><button id="zoom-in" aria-label="Увеличить масштаб">+</button>
-          </div>
-          <button id="repeat-toggle" class="text-button" aria-pressed="false">
-            Проверить повтор
-          </button>
-        </div>
-        <p class="workspace-note">
-          <svg viewBox="0 0 24 24">
-            <path d="M7 3H3v4m14-4h4v4M3 17v4h4m14-4v4h-4M8 8h8v8H8z" /></svg
-          >Изображения остаются в вашем браузере
-        </p>
-      </section>
-      <aside class="settings" aria-label="Настройки паттерна">
-        <section class="setting-section">
-          <div class="section-heading">
-            <h2>Плитки</h2>
-            <span id="tile-count" class="count">3</span>
-          </div>
-          <p class="hint">
-            Нажмите, чтобы изменить. Перетащите, чтобы поменять порядок.
-          </p>
-          <div id="tile-list" class="tile-list"></div>
-          <button id="upload" class="upload">
-            <svg viewBox="0 0 24 24">
-              <path d="M12 16V4m-4 4 4-4 4 4M4 15v5h16v-5" /></svg
-            >Загрузить изображения
-          </button>
-          <p class="hint upload-hint">Или перетащите их прямо в окно</p>
-          <p class="hint">Все материалы используют один формат плитки.</p>
-          <input id="files" type="file" accept="image/*" multiple hidden />
-        </section>
-        <section class="setting-section">
-          <h2>Раскладка</h2>
-          <div class="pattern-options">
+      <aside id="layouts" class="layouts" data-label="layouts">
+        <button
+          id="drawer-handle"
+          class="drawer-handle"
+          aria-expanded="false"
+          data-label="allLayouts"
+        >
+          <span></span>
+        </button>
+        <div id="layout-list" class="layout-list"></div>
+      </aside>
+      <section id="workspace" class="workspace" data-label="canvas">
+        <div class="shape-toolbar" id="shape-toolbar">
+          <div class="segmented" id="shapes" role="group" data-label="shape">
             <button
-              class="pattern-card active"
-              data-pattern="herringbone"
+              data-shape="infinite"
+              class="active"
               aria-pressed="true"
+              data-title="infinite"
             >
-              <svg class="pattern-icon" viewBox="0 0 100 64">
-                <defs>
-                  <pattern
-                    id="hb"
-                    width="48"
-                    height="48"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <path
-                      d="M0 0h32v16H0zM32 0h16v32H32zM16 32h32v16H16zM0 16h16v32H0z"
-                    />
-                  </pattern>
-                </defs>
-                <rect width="100" height="64" fill="url(#hb)" /></svg
-              ><span>Ёлочка</span></button
-            ><button
-              class="pattern-card"
-              data-pattern="running"
+              ∞<span data-i18n="infinite">Бесконечный</span>
+            </button>
+            <button
+              data-shape="rectangle"
               aria-pressed="false"
+              data-title="rectangle"
             >
-              <svg class="pattern-icon" viewBox="0 0 100 64">
-                <path
-                  d="M0 1h100v62H0zM0 21h100M0 42h100M32 0v21m48-21v21M16 21v21m48-21v21M0 42v21m48-21v21m48-21v21"
-                /></svg
-              ><span>Вразбежку</span>
+              ▭<span data-i18n="rectangle">Прямоугольник</span>
+            </button>
+            <button
+              data-shape="triangle"
+              aria-pressed="false"
+              data-title="triangle"
+            >
+              △<span data-i18n="triangle">Треугольник</span>
+            </button>
+            <button
+              data-shape="circle"
+              aria-pressed="false"
+              data-title="circle"
+            >
+              ○<span data-i18n="circle">Круг</span>
             </button>
           </div>
-          <div id="offset-control" hidden>
-            <div class="field-label">
-              <label for="offset">Смещение</label
-              ><output id="offset-value">⅓</output>
-            </div>
-            <input
-              id="offset"
-              type="range"
-              min="0"
-              max="100"
-              value="33.333333"
-              step="0.000001"
-            />
-            <div class="offset-presets">
-              <button data-offset="0">0</button
-              ><button data-offset="25">¼</button
-              ><button data-offset="33.333333">⅓</button
-              ><button data-offset="50">½</button>
-            </div>
+          <div id="shape-dimensions" class="shape-dimensions"></div>
+        </div>
+        <canvas id="preview" tabindex="0" data-label="canvas"></canvas>
+        <div id="annotations" class="annotations">
+          <svg
+            id="dimension-lines"
+            class="dimension-lines"
+            aria-hidden="true"
+          ></svg>
+          <button id="width-badge" class="measure" data-title="tileWidth">
+            600
+          </button>
+          <button id="height-badge" class="measure" data-title="tileHeight">
+            200
+          </button>
+          <button id="gap-badge" class="measure gap-badge" data-title="joint">
+            <i></i><span>3</span>
+          </button>
+          <button
+            id="repeat-eye"
+            class="canvas-button"
+            data-title="outline"
+            aria-pressed="true"
+          >
+            <svg><use href="#i-eye" /></svg>
+          </button>
+          <button id="offset-button" class="canvas-button" data-title="offset">
+            <svg><use href="#i-offset" /></svg>
+          </button>
+          <button
+            id="group-rotation"
+            class="canvas-button"
+            data-title="rotateNext"
+            aria-pressed="true"
+            hidden
+          >
+            <svg><use href="#i-rotate" /></svg>
+          </button>
+          <button
+            id="settings-button"
+            class="canvas-button"
+            data-title="settings"
+          >
+            <svg><use href="#i-gear" /></svg>
+          </button>
+          <button
+            id="symmetry-center"
+            class="symmetry-center"
+            data-title="center"
+            hidden
+          ></button>
+        </div>
+        <div id="image-controls" class="image-controls" hidden>
+          <div id="image-box" class="image-box">
+            <button data-corner="nw" data-label="resizeImage"></button
+            ><button data-corner="ne" data-label="resizeImage"></button
+            ><button data-corner="se" data-label="resizeImage"></button
+            ><button data-corner="sw" data-label="resizeImage"></button
+            ><button
+              id="image-angle-handle"
+              class="image-angle"
+              data-label="rotateImage"
+            >
+              <svg><use href="#i-rotate" /></svg>
+            </button>
           </div>
-          <p class="hint">
-            Регулярное расположение. Порядок материалов задаётся карточками
-            плиток.
-          </p>
-          <div class="field-label">
-            <label for="angle">Поворот</label>
-            <div class="value-input">
+        </div>
+        <div class="bottom-tools">
+          <button
+            id="rotation-button"
+            class="canvas-button"
+            data-title="rotation"
+          >
+            <svg><use href="#i-rotate" /></svg
+            ><span id="rotation-value">0°</span>
+          </button>
+          <div class="zoom-controls">
+            <button id="zoom-out" data-label="zoomOut">−</button
+            ><button id="zoom-reset" data-title="resetView">
+              <output id="zoom-label">100%</output></button
+            ><button id="zoom-in" data-label="zoomIn">+</button>
+          </div>
+        </div>
+        <output
+          id="export-info"
+          class="export-info"
+          aria-live="polite"
+        ></output>
+        <section
+          id="material-popover"
+          class="popover material-popover"
+          hidden
+          data-label="materials"
+        >
+          <div id="material-variants" class="segmented" hidden>
+            <button data-variant="0" class="active"></button
+            ><button data-variant="1"></button>
+          </div>
+          <div id="tile-list" class="tile-list"></div>
+          <div
+            id="empty-materials"
+            class="empty-materials"
+            data-i18n="emptyMaterials"
+          >
+            Добавьте цвет или изображение
+          </div>
+          <div class="material-actions">
+            <button id="add-color" data-i18n="addColor">+ Добавить цвет</button
+            ><button id="upload" data-i18n="addImage">
+              + Добавить изображение
+            </button>
+          </div>
+        </section>
+        <section
+          id="color-popover"
+          class="popover color-popover"
+          hidden
+          data-label="color"
+        >
+          <div
+            id="saturation"
+            class="saturation"
+            role="slider"
+            tabindex="0"
+            data-label="saturation"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <i></i>
+          </div>
+          <input
+            id="hue"
+            type="range"
+            min="0"
+            max="360"
+            value="0"
+            data-label="hue"
+          />
+          <div class="hsb-fields">
+            <label
+              >H<input id="color-h" type="number" min="0" max="360" /></label
+            ><label
+              >S<input id="color-s" type="number" min="0" max="100" /></label
+            ><label
+              >B<input id="color-b" type="number" min="0" max="100"
+            /></label>
+          </div>
+          <div id="color-presets" class="swatches"></div>
+        </section>
+        <section id="dimension-popover" class="popover small-popover" hidden>
+          <label id="dimension-label" for="dimension-input"></label>
+          <div class="number-unit">
+            <input
+              id="dimension-input"
+              type="number"
+              min="1"
+              max="10000"
+              step="1"
+            /><span data-i18n="mm">мм</span>
+          </div>
+        </section>
+        <section id="gap-popover" class="popover small-popover" hidden>
+          <label
+            ><span data-i18n="horizontal">По горизонтали</span>
+            <div class="number-unit">
               <input
-                id="angle-number"
-                aria-label="Угол поворота в градусах"
+                id="gap-x"
                 type="number"
-                min="-180"
-                max="180"
-                value="45"
-              /><span>°</span>
-            </div>
+                min="0"
+                max="100"
+                value="3"
+              /><span data-i18n="mm">мм</span>
+            </div></label
+          >
+          <label
+            ><span data-i18n="vertical">По вертикали</span>
+            <div class="number-unit">
+              <input
+                id="gap-y"
+                type="number"
+                min="0"
+                max="100"
+                placeholder="3"
+                class="linked"
+              /><span data-i18n="mm">мм</span>
+            </div></label
+          >
+          <div class="joint-color">
+            <button
+              id="grout-swatch"
+              class="color-dot"
+              data-label="jointColor"
+            ></button
+            ><input
+              id="grout-hex"
+              value="#D5D3CF"
+              maxlength="7"
+              data-label="jointColor"
+            />
+          </div>
+        </section>
+        <section id="offset-popover" class="popover slider-popover" hidden>
+          <div class="segmented offset-axes">
+            <button
+              data-offset-axis="horizontal"
+              class="active"
+              aria-pressed="true"
+              data-i18n="horizontal"
+            ></button
+            ><button
+              data-offset-axis="vertical"
+              aria-pressed="false"
+              data-i18n="vertical"
+            ></button>
+          </div>
+          <label for="offset" data-i18n="offset">Смещение</label
+          ><output id="offset-value">⅓</output
+          ><input
+            id="offset"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value="33.333333"
+          />
+          <div class="offset-presets">
+            <button data-offset="0">0</button><button data-offset="25">¼</button
+            ><button data-offset="33.333333333333336">⅓</button
+            ><button data-offset="50">½</button>
+          </div>
+        </section>
+        <section id="rotation-popover" class="popover slider-popover" hidden>
+          <label for="angle" data-i18n="rotation">Вращение орнамента</label>
+          <div class="number-unit">
+            <input
+              id="angle-number"
+              type="number"
+              min="-180"
+              max="180"
+              value="0"
+            /><span>°</span>
           </div>
           <input
             id="angle"
             type="range"
             min="-180"
             max="180"
+            value="0"
             step="5"
-            value="45"
           />
-          <div class="range-labels">
-            <span>−180°</span><span>0°</span><span>180°</span>
-          </div>
-          <p class="hint">Удерживайте Ctrl для шага в 1°</p>
         </section>
-        <section class="setting-section">
-          <h2>Швы</h2>
-          <div class="field-label">
-            <label for="gap">Расстояние</label>
-            <div class="value-input">
-              <input
-                id="gap-number"
-                aria-label="Ширина шва в миллиметрах"
-                type="number"
-                min="0"
-                max="100"
-                value="3"
-              /><span>мм</span>
-            </div>
+        <section id="settings-popover" class="popover settings-popover" hidden>
+          <div data-for="herringbone chevron">
+            <label
+              ><span data-i18n="leftStack">Левая стопка</span
+              ><input id="left-count" type="number" min="1" max="8" value="1"
+            /></label>
           </div>
-          <input id="gap" type="range" min="0" max="100" step="1" value="3" />
-          <div class="range-labels"><span>0 мм</span><span>100 мм</span></div>
-          <label class="field-label" for="grout">Цвет шва</label>
-          <div class="color-row">
-            <div id="grout-presets" class="swatches"></div>
-            <label class="custom-color" title="Свой цвет"
-              ><input id="grout" type="color" value="#d5d3cf" /><span
-                >+</span
+          <div data-for="herringbone">
+            <label class="check-label"
+              ><input id="right-same" type="checkbox" checked /><span
+                data-i18n="sameRight"
+                >Правая — такая же</span
               ></label
             >
-          </div>
-          <div class="rgb-field">
-            <span>RGB</span
-            ><input
-              id="grout-rgb"
-              aria-label="Цвет шва RGB"
-              value="213, 211, 207"
-              placeholder="213, 211, 207"
-            />
-          </div>
-        </section>
-        <section class="setting-section export-settings">
-          <h2>Размер текстуры</h2>
-          <p class="hint">
-            Размер плитки сохраняется в миллиметрах. Выберите формат и DPI в
-            меню экспорта.
-          </p>
-          <p id="export-info" class="hint"></p>
-        </section>
-        <footer>плиточник <span>Соберите свой ритм.</span></footer>
-      </aside>
-    </main>
-    <dialog id="tile-dialog">
-      <form method="dialog" class="editor">
-        <div class="dialog-header">
-          <div>
-            <span class="eyebrow">МАТЕРИАЛ</span>
-            <h2>Редактирование плитки</h2>
-          </div>
-          <button class="icon-button" aria-label="Закрыть">✕</button>
-        </div>
-        <div class="editor-body">
-          <div class="tile-dimensions">
-            <div class="dimension-field">
-              <input
-                id="tile-width"
-                aria-label="Ширина плитки"
-                type="number"
-                min="1"
-                max="10000"
-              /><span>мм</span>
-            </div>
-            <div class="tile-stage" id="tile-stage">
-              <div id="editable-tile">
-                <canvas id="tile-canvas"></canvas><i data-handle="n"></i
-                ><i data-handle="s"></i><i data-handle="e"></i
-                ><i data-handle="w"></i><i data-handle="ne"></i
-                ><i data-handle="nw"></i><i data-handle="se"></i
-                ><i data-handle="sw"></i>
+            <div id="right-options" hidden>
+              <label
+                ><span data-i18n="rightStack">Правая стопка</span
+                ><input
+                  id="right-count"
+                  type="number"
+                  min="1"
+                  max="8"
+                  value="1"
+              /></label>
+              <div class="right-size">
+                <input
+                  id="right-width"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  value="200"
+                  data-label="tileHeight"
+                /><span>×</span
+                ><input
+                  id="right-height"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  value="600"
+                  data-label="tileWidth"
+                /><span data-i18n="mm">мм</span>
               </div>
             </div>
-            <div class="dimension-field vertical-dimension">
-              <input
-                id="tile-height"
-                aria-label="Длина плитки"
-                type="number"
-                min="1"
-                max="10000"
-              /><span>мм</span>
-            </div>
-            <button
-              type="button"
-              id="lock"
-              class="lock-button"
-              aria-pressed="true"
+            <label
+              ><span data-i18n="symmetry">Симметрия</span
+              ><select id="symmetry">
+                <option value="none" data-i18n="off">Выключена</option>
+                <option value="center" data-i18n="fromCenter">Из центра</option>
+                <option value="group" data-i18n="aroundGroup">
+                  Вокруг группы
+                </option>
+              </select></label
             >
-              🔒 Пропорции сохранены
-            </button>
-            <p class="hint">
-              Размер общий для всех плиток. Тяните за стороны и углы: шаг 10 мм,
-              с Ctrl — 1 мм.
-            </p>
           </div>
-          <div class="material-settings">
-            <label class="field-label" for="tile-color">Цвет плитки</label>
-            <div id="tile-presets" class="swatches"></div>
-            <input id="tile-color" type="color" value="#161719" />
-            <div class="rgb-field">
-              <span>RGB</span
-              ><input id="tile-rgb" aria-label="Цвет плитки RGB" />
-            </div>
-            <button id="replace-image" type="button" class="secondary">
-              Загрузить изображение</button
-            ><button id="rotate-image" type="button" class="secondary">
-              ↻ Повернуть изображение на 90°
-            </button>
-            <p class="hint">Изображение растягивается до размеров плитки.</p>
-            <input id="replacement" type="file" accept="image/*" hidden />
+          <div data-for="stacks">
+            <label
+              ><span data-i18n="stack">Стопка</span
+              ><select id="stack-mode">
+                <option value="2" data-i18n="two">Две плитки</option>
+                <option value="3" data-i18n="three">Три плитки</option>
+                <option value="p" data-i18n="pShape">Буквой П</option>
+              </select></label
+            >
           </div>
-        </div>
-        <div class="dialog-footer">
-          <button type="button" id="delete-tile" class="danger">
-            Удалить плитку</button
-          ><button class="primary">Готово</button>
-        </div>
-      </form>
-    </dialog>
+        </section>
+        <section id="center-popover" class="popover small-popover" hidden>
+          <label
+            >X
+            <div class="number-unit">
+              <input id="center-x" type="number" value="0" /><span
+                data-i18n="mm"
+                >мм</span
+              >
+            </div></label
+          ><label
+            >Y
+            <div class="number-unit">
+              <input id="center-y" type="number" value="0" /><span
+                data-i18n="mm"
+                >мм</span
+              >
+            </div></label
+          >
+        </section>
+        <section id="image-popover" class="popover image-popover" hidden>
+          <div class="image-presets">
+            <button id="image-fill">fill</button
+            ><button id="image-fit">fit</button
+            ><button id="image-rotate" data-title="rotateImage">
+              <svg><use href="#i-rotate" /></svg>90°
+            </button>
+          </div>
+          <div class="image-actions">
+            <button id="image-cancel" data-i18n="cancel">Отмена</button
+            ><button id="image-save" class="primary" data-label="save">
+              <svg><use href="#i-check" /></svg>
+            </button>
+          </div>
+        </section>
+      </section>
+    </main>
+    <input id="files" type="file" accept="image/*" multiple hidden />
     <div id="drop-overlay" hidden>
-      <div>
-        Отпустите изображения<small>Добавим каждое как отдельную плитку</small>
-      </div>
+      <span data-i18n="dropImages">Отпустите изображения</span>
     </div>
     <div id="toast" role="status" hidden></div>
     <script src="pattern.js"></script>
+    <script src="layout.js"></script>
     <script src="export-metadata.js"></script>
     <script src="app.js"></script>
   </body>
